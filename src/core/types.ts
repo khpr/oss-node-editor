@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // WP-A 資料模型 v0.3（小繆）— 四包共用的型別契約
 // v0.2：RunState 對齊 WP-C 定版六態（含 dirty、不含 stale）；stale 只用於尾幀連結狀態。
 // v0.3：採納 WP-C 審查建議——Snapshot 補核准與 pin 資訊、Shot 補 approvedSnapshotId／

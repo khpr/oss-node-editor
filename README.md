@@ -39,4 +39,4 @@ MIT License，見 LICENSE 檔。各原始碼檔案請加檔頭註記：SPDX-Lice
 
 ## 狀態
 
-2026-12-25 立項。骨架與文件已就位，各工作包派工中，型別 v0.4 已凍結，授權定為 MIT。
+2026-12-25 立項。骨架與文件已就位，各工作包派工中，型別 v0.4 已凍結，授權定為 MIT。WP-A 編譯器與驗證器已完成（src/core/compiler.ts、validate.ts，含 recipeHash 與 8 項測試，node --test 全過），等 WP-B／C／D 交件整合。
