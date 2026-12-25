@@ -1,5 +1,7 @@
-// WP-A 資料模型 v0.2（小繆）— 四包共用的型別契約
+// WP-A 資料模型 v0.3（小繆）— 四包共用的型別契約
 // v0.2：RunState 對齊 WP-C 定版六態（含 dirty、不含 stale）；stale 只用於尾幀連結狀態。
+// v0.3：採納 WP-C 審查建議——Snapshot 補核准與 pin 資訊、Shot 補 approvedSnapshotId／
+// greymodelApproved／tailframeStatus、Request 與 Result 補 provider 追蹤欄位、Asset 補 contentHash。
 // 規則：語意資料與排版資料分開存；排版（layout）永遠不進 recipeHash。
 
 export type ID = string;
@@ -30,6 +32,7 @@ export interface Asset {
   description: string;
   heightCm?: number;        // character 用，最小 50
   coverImageId?: ID;        // 定版圖（資產封面）
+  contentHash?: string;     // 資產內容雜湊，cast 變更要能被 recipeHash 測出
 }
 
 export type DepthLayer = "fore" | "mid" | "back";
@@ -100,13 +103,16 @@ export interface Shot {
   // 執行狀態（WP-C 管轄）
   runState: RunState;
   recipeHash?: string;
-  snapshotId?: ID;
+  snapshotId?: ID;          // 最新完成版 snapshot
+  approvedSnapshotId?: ID;  // 已核准版 snapshot，與最新完成版分開
   // 圖片參照（WP-D 管轄顯示）
   storyboardImageId?: ID;
   storyboardApproved: boolean;
   greymodelImageId?: ID;
   greymodelGeometryHash?: string;
+  greymodelApproved: boolean;
   tailframeImageId?: ID;    // 本鏡產出的尾幀，供下一鏡銜接
+  tailframeStatus: TailframeLinkStatus; // 本鏡與上一鏡尾幀的接龍狀態
 }
 
 export type ShotImageKind = "still" | "storyboard" | "greymodel" | "tailframe" | "result";
@@ -125,7 +131,10 @@ export interface Snapshot {
   shotId: ID;
   recipeHash: string;
   outputImageId?: ID;
+  outputHash?: string;
+  inputPins: string[];      // 上游 snapshot id 與資產 contentHash 清單
   completedAt: string;
+  approvedAt?: string;      // 核准與完成分開記錄，取消核准清此欄
 }
 
 export type TailframeLinkStatus = "linked" | "missing" | "stale";
@@ -140,6 +149,10 @@ export interface GenerationRequest {
   state: "pending" | "running" | "completed" | "failed" | "cancelled";
   createdBy: string;
   createdAt: string;
+  idempotencyKey?: string;  // 防重複送出
+  providerId?: string;      // 指定的生成端 provider
+  referenceImageIds: ID[];  // 本次生成帶的參考圖（分鏡圖、尾幀等）
+  params?: Record<string, string | number | boolean>;
 }
 
 export interface GenerationResult {
@@ -151,6 +164,9 @@ export interface GenerationResult {
   note: string;
   score: number;            // 0-5
   createdAt: string;
+  assetHash?: string;
+  seed?: number;
+  providerJobId?: string;
 }
 
 // 排版資料：與語意分開存，變更不影響 recipeHash
