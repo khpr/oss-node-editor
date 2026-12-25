@@ -1,4 +1,5 @@
-// WP-A 資料模型 v0.1（小繆）— 四包共用的型別契約
+// WP-A 資料模型 v0.2（小繆）— 四包共用的型別契約
+// v0.2：RunState 對齊 WP-C 定版六態（含 dirty、不含 stale）；stale 只用於尾幀連結狀態。
 // 規則：語意資料與排版資料分開存；排版（layout）永遠不進 recipeHash。
 
 export type ID = string;
@@ -77,7 +78,7 @@ export interface CameraSpec {
   lookAt: { x: number; y: number; z: number };
 }
 
-export type RunState = "idle" | "queued" | "running" | "done" | "failed" | "stale";
+export type RunState = "idle" | "dirty" | "queued" | "running" | "done" | "failed";
 
 export interface Shot {
   id: ID;
