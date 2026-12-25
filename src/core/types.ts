@@ -2,6 +2,8 @@
 // v0.2：RunState 對齊 WP-C 定版六態（含 dirty、不含 stale）；stale 只用於尾幀連結狀態。
 // v0.3：採納 WP-C 審查建議——Snapshot 補核准與 pin 資訊、Shot 補 approvedSnapshotId／
 // greymodelApproved／tailframeStatus、Request 與 Result 補 provider 追蹤欄位、Asset 補 contentHash。
+// v0.4：採納 WP-B 審查建議——Shot 補 prevShotId／tailframeSnapshotId、DialogueLine 補
+// id／language／subtitle／起訖秒／onScreen／needsReview／offscreenRefIds。
 // 規則：語意資料與排版資料分開存；排版（layout）永遠不進 recipeHash。
 
 export type ID = string;
@@ -60,9 +62,17 @@ export interface PropInstance {
 }
 
 export interface DialogueLine {
+  id: ID;
   speakerRefId: string;
   text: string;
   delivery?: string;        // 例：氣音、OS 內心獨白
+  language?: string;        // 例：zh-TW
+  subtitle?: string;        // 字幕文字，未填則同 text
+  startSec?: number;        // 鏡內起訖秒
+  endSec?: number;
+  onScreen: boolean;        // 說話者是否在畫面內
+  needsReview?: boolean;    // 對白與站位對不上等情況，標記待人工確認
+  offscreenRefIds?: string[]; // 畫外音指向的對象
 }
 
 export type ContinuityNoteType = "wardrobe" | "wet-dry" | "position" | "endframe" | "other";
@@ -87,6 +97,7 @@ export interface Shot {
   id: ID;
   projectId: ID;
   order: number;
+  prevShotId?: ID;          // 上一鏡，畫布接龍邊的明確連結（與 order 並存）
   title: string;
   durationSec: number;
   camera: CameraSpec;
@@ -112,6 +123,7 @@ export interface Shot {
   greymodelGeometryHash?: string;
   greymodelApproved: boolean;
   tailframeImageId?: ID;    // 本鏡產出的尾幀，供下一鏡銜接
+  tailframeSnapshotId?: ID; // 這張尾幀出自哪個 snapshot
   tailframeStatus: TailframeLinkStatus; // 本鏡與上一鏡尾幀的接龍狀態
 }
 
