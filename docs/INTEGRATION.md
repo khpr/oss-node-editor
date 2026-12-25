@@ -29,4 +29,4 @@ repo 已準備到可一鍵推送的狀態。伊森完成 GitHub 授權後，任�
 1. 在終端機跑 `gh auth login` 完成登入，再跑：
    `gh repo create oss-node-editor --public --source=. --remote=origin --push`
 2. 或在 GitHub 網站先建一個公開空 repo，再跑：
-   `git remote add origin <repo-url> && git push -u origin main`
+   `git remote add origin <repo-url> && git push -u origin master`
