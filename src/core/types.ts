@@ -1,0 +1,159 @@
+// WP-A 資料模型 v0.1（小繆）— 四包共用的型別契約
+// 規則：語意資料與排版資料分開存；排版（layout）永遠不進 recipeHash。
+
+export type ID = string;
+
+export interface LightingLock {
+  timeOfDay: string;        // 例：黃昏金色時刻
+  colorTemperature: string; // 例：暖金色調
+  keyLightDirection: string; // 例：左後方低角度
+  palette: string;          // 例：金黃＋深藍
+}
+
+export interface Project {
+  id: ID;
+  name: string;
+  customPrompt: string;          // 專案層鎖定文字（造型、地理、風格）
+  lightingLock?: LightingLock;   // 全片光線鎖定，compile 帶入每一鏡
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AssetKind = "character" | "scene" | "prop" | "style";
+
+export interface Asset {
+  id: ID;
+  projectId: ID;
+  kind: AssetKind;
+  name: string;
+  description: string;
+  heightCm?: number;        // character 用，最小 50
+  coverImageId?: ID;        // 定版圖（資產封面）
+}
+
+export type DepthLayer = "fore" | "mid" | "back";
+export type Posture = "standing" | "sitting" | "lying" | "crouching" | "walking" | "jumping";
+
+export interface Placement {
+  refId: string;            // 資產 id，或場內 prop 的本地 id（如 "car"）
+  x: number;
+  z: number;
+  rotationY: number;        // 度
+  posture: Posture;
+  facingTarget?: string;    // refId 或 "camera"
+  gazeTarget?: string;      // refId 或 "camera"
+  depthLayer: DepthLayer;
+}
+
+export interface PropInstance {
+  localId: string;          // 場內 id，供 facing/gaze 參照
+  label: string;
+  type: "table" | "sofa" | "chair" | "box" | "wall" | "other";
+  x: number;
+  z: number;
+  rotationY: number;
+  scale: number;
+}
+
+export interface DialogueLine {
+  speakerRefId: string;
+  text: string;
+  delivery?: string;        // 例：氣音、OS 內心獨白
+}
+
+export type ContinuityNoteType = "wardrobe" | "wet-dry" | "position" | "endframe" | "other";
+
+export interface ContinuityNote {
+  type: ContinuityNoteType;
+  text: string;
+}
+
+export interface CameraSpec {
+  shotSize: string;         // 例：全景、中景、近景、特寫
+  focalLengthMm: number;
+  moveType: "fixed" | "push" | "pull" | "truck" | "follow" | "ots" | "orbit" | "crane" | "pan";
+  from: { x: number; y: number; z: number };
+  to: { x: number; y: number; z: number };
+  lookAt: { x: number; y: number; z: number };
+}
+
+export type RunState = "idle" | "queued" | "running" | "done" | "failed" | "stale";
+
+export interface Shot {
+  id: ID;
+  projectId: ID;
+  order: number;
+  title: string;
+  durationSec: number;
+  camera: CameraSpec;
+  sceneAssetId?: ID;
+  styleAssetId?: ID;
+  castWhitelist: string[];  // 空陣列 = 以 placements 自動帶入
+  placements: Placement[];
+  props: PropInstance[];
+  dialogue: DialogueLine[];
+  beats: string[];
+  continuityNotes: ContinuityNote[];
+  lighting?: string;        // 單鏡補充，不得牴觸專案 lightingLock
+  customPrompt: string;
+  // 執行狀態（WP-C 管轄）
+  runState: RunState;
+  recipeHash?: string;
+  snapshotId?: ID;
+  // 圖片參照（WP-D 管轄顯示）
+  storyboardImageId?: ID;
+  storyboardApproved: boolean;
+  greymodelImageId?: ID;
+  greymodelGeometryHash?: string;
+  tailframeImageId?: ID;    // 本鏡產出的尾幀，供下一鏡銜接
+}
+
+export type ShotImageKind = "still" | "storyboard" | "greymodel" | "tailframe" | "result";
+
+export interface ShotImage {
+  id: ID;
+  shotId: ID;
+  kind: ShotImageKind;
+  blobKey: string;          // 本地 blob 儲存鍵
+  sourceResultId?: ID;      // tailframe 的來源 result
+  createdAt: string;
+}
+
+export interface Snapshot {
+  id: ID;
+  shotId: ID;
+  recipeHash: string;
+  outputImageId?: ID;
+  completedAt: string;
+}
+
+export type TailframeLinkStatus = "linked" | "missing" | "stale";
+
+export interface GenerationRequest {
+  id: ID;
+  shotId: ID;
+  purpose: "video" | "storyboard" | "still";
+  systemPrompt: string;     // 系統段（鎖定、銜接、守則）
+  userPrompt: string;       // 使用者段（本鏡內容）
+  recipeHash: string;
+  state: "pending" | "running" | "completed" | "failed" | "cancelled";
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface GenerationResult {
+  id: ID;
+  shotId: ID;
+  requestId?: ID;
+  mediaKind: "image" | "video";
+  blobKey?: string;
+  note: string;
+  score: number;            // 0-5
+  createdAt: string;
+}
+
+// 排版資料：與語意分開存，變更不影響 recipeHash
+export interface CanvasLayout {
+  projectId: ID;
+  nodePositions: Record<string, { x: number; y: number }>;
+}
