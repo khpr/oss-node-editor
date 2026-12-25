@@ -23,10 +23,7 @@
 
 ## GitHub 上傳狀態
 
-本機 `gh auth status`：尚未登入任何 GitHub 主機，repo 也沒有 remote，所以還沒推送。
-repo 已準備到可一鍵推送的狀態。伊森完成 GitHub 授權後，任選一種：
+已上傳（2026-12-25 晚）：https://github.com/khpr/oss-node-editor
 
-1. 在終端機跑 `gh auth login` 完成登入，再跑：
-   `gh repo create oss-node-editor --public --source=. --remote=origin --push`
-2. 或在 GitHub 網站先建一個公開空 repo，再跑：
-   `git remote add origin <repo-url> && git push -u origin master`
+- 以 `gh repo create oss-node-editor --public --source=. --remote=origin --push` 建立公開 repo 並推送 master。
+- 驗證：`gh repo view khpr/oss-node-editor` 顯示 visibility 為 PUBLIC、isPrivate 為 false；遠端 master HEAD 與本機 HEAD 一致。
