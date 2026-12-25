@@ -39,4 +39,4 @@ MIT License，見 LICENSE 檔。各原始碼檔案請加檔頭註記：SPDX-Lice
 
 ## 狀態
 
-2026-12-25 立項。骨架與文件已就位，各工作包派工中，型別 v0.4 已凍結，授權定為 MIT。WP-A 編譯器與驗證器已完成（src/core/compiler.ts、validate.ts，含 recipeHash 與 8 項測試，node --test 全過），等 WP-B／C／D 交件整合。
+2026-12-25 立項，型別 v0.4 已凍結，授權定為 MIT。已整合成本機可跑的 Vite + React + TypeScript 專案：專案首頁、分鏡表、節點畫布（React Flow）、3D 走位台（three.js）、Director 時間軸串起主流程（建專案、建鏡、編譯、Run 佇列、snapshot 釘版、尾幀接龍）。npm test 16 項全過、typecheck 與 build 通過、preview 實啟驗證頁面可開。WP-B／C／D 原件交件未齊，整合版先以代補模組頂住（出處與換入條件見 docs/INTEGRATION.md），原件到件後換入。GitHub 推送尚待帳號授權，步驟見 docs/INTEGRATION.md。
