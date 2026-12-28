@@ -98,7 +98,10 @@ export function App() {
                   <label>時長（秒） <input type="number" value={shot.durationSec} onChange={(e) => setWs(touchShot(ws, { ...shot, durationSec: Number(e.target.value) }))} /></label>
                   <label>景別 <input value={shot.camera.shotSize} onChange={(e) => setWs(touchShot(ws, { ...shot, camera: { ...shot.camera, shotSize: e.target.value } }))} /></label>
                   <label>焦段 mm <input type="number" value={shot.camera.focalLengthMm} onChange={(e) => setWs(touchShot(ws, { ...shot, camera: { ...shot.camera, focalLengthMm: Number(e.target.value) } }))} /></label>
-                  <label>分鏡圖核准 <input type="checkbox" checked={shot.storyboardApproved} onChange={(e) => setWs(touchShot(ws, { ...shot, storyboardApproved: e.target.checked, storyboardImageId: shot.storyboardImageId ?? "img-story" }))} /></label>
+                  <label>分鏡圖核准 <input type="checkbox" checked={shot.storyboardApproved} disabled={!shot.storyboardImageId} onChange={(e) => setWs(touchShot(ws, { ...shot, storyboardApproved: e.target.checked }))} /></label>
+                  {!shot.storyboardImageId && <span>尚無分鏡圖，不可核准</span>}
+                  <label>灰模核准 <input type="checkbox" checked={shot.greymodelApproved} disabled={!shot.greymodelImageId} onChange={(e) => setWs(touchShot(ws, { ...shot, greymodelApproved: e.target.checked }))} /></label>
+                  {!shot.greymodelImageId && <span>尚無灰模圖，不可核准</span>}
                   <div className="panel">
                     <h4>驗證</h4>
                     {issues.length === 0 ? <p>無問題</p> : issues.map((i, idx) => <p key={idx} className={i.level}>{i.level === "error" ? "錯誤" : "警告"}：{i.message}</p>)}
@@ -137,9 +140,9 @@ export function App() {
                 a.href = url;
                 a.download = `greymodel-shot-${shot.order}.png`;
                 a.click();
-                setWs(touchShot(ws, { ...shot, greymodelImageId: `grey-${shot.id}`, greymodelApproved: true }));
+                setWs(touchShot(ws, { ...shot, greymodelImageId: `grey-${shot.id}`, greymodelApproved: false }));
               }} />
-              <p>灰模匯出後自動標記灰模定版（greymodelApproved）。</p>
+              <p>灰模匯出後一律未核准，回分鏡表看板核准（greymodelApproved 只由看板寫入）。</p>
             </div>
           )}
           {view === "director" && (
