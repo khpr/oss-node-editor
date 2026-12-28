@@ -3,8 +3,10 @@
 // 頁面：專案首頁／分鏡表／節點畫布／走位台／Director 時間軸，主流程串 compile、validate、Run、snapshot、尾幀接龍。
 import { useEffect, useMemo, useState } from "react";
 import { ShotCanvas } from "../canvas/ShotCanvas.tsx";
-import { compileFor, createProject, addShot, approveShotSnapshot, linkTailframe, runShot, seedDemo, sortedShots, touchShot, validateFor, type Workspace } from "../state/ops.ts";
+import { addImage, compileFor, createProject, addShot, approveShotSnapshot, linkTailframe, runShot, seedDemo, setGreymodelApproved, setStoryboardApproved, sortedShots, touchShot, validateFor, type Workspace } from "../state/ops.ts";
 import { emptyWorkspace } from "../state/ops.ts";
+import { checkGreymodelApproval, checkStoryboardApproval } from "../core/imageApproval.ts";
+import { getDefaultImageStore, tinyPngBlob } from "../storage/imageStore.ts";
 import { Stage3D } from "../stage/Stage3D.tsx";
 import type { Shot } from "../core/types.ts";
 
@@ -14,7 +16,7 @@ type View = "projects" | "shots" | "canvas" | "stage" | "director";
 function loadWorkspace(): Workspace {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as Workspace;
+    if (raw) return { ...emptyWorkspace, ...(JSON.parse(raw) as Workspace) };
   } catch { /* ignore */ }
   return seedDemo(new Date().toISOString());
 }
@@ -29,8 +31,18 @@ export function App() {
   const [shotId, setShotId] = useState<string | undefined>();
   const [greyMode, setGreyMode] = useState(false);
   const [runMsg, setRunMsg] = useState("");
+  const [stageMsg, setStageMsg] = useState("");
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(ws)); }, [ws]);
+  // seed 圖片紀錄的 blob 本體落地到 IndexedDB（紀錄先行、本體補寫），確保 blobKey 查得到真圖
+  useEffect(() => {
+    const store = getDefaultImageStore();
+    for (const img of ws.images) {
+      if (img.blobKey.startsWith("seed/")) {
+        void store.ensureImage(img.blobKey, tinyPngBlob()).catch(() => { /* IndexedDB 不可用時核准仍以紀錄為準，儲存錯誤不靜默吞：見 docs/image-storage.md */ });
+      }
+    }
+  }, [ws.images]);
   const project = ws.projects.find((p) => p.id === projectId) ?? ws.projects[0];
   const shots = useMemo(() => (project ? sortedShots(ws, project.id) : []), [ws, project]);
   const shot: Shot | undefined = shots.find((s) => s.id === shotId) ?? shots[0];
@@ -98,10 +110,14 @@ export function App() {
                   <label>時長（秒） <input type="number" value={shot.durationSec} onChange={(e) => setWs(touchShot(ws, { ...shot, durationSec: Number(e.target.value) }))} /></label>
                   <label>景別 <input value={shot.camera.shotSize} onChange={(e) => setWs(touchShot(ws, { ...shot, camera: { ...shot.camera, shotSize: e.target.value } }))} /></label>
                   <label>焦段 mm <input type="number" value={shot.camera.focalLengthMm} onChange={(e) => setWs(touchShot(ws, { ...shot, camera: { ...shot.camera, focalLengthMm: Number(e.target.value) } }))} /></label>
-                  <label>分鏡圖核准 <input type="checkbox" checked={shot.storyboardApproved} disabled={!shot.storyboardImageId} onChange={(e) => setWs(touchShot(ws, { ...shot, storyboardApproved: e.target.checked }))} /></label>
-                  {!shot.storyboardImageId && <span>尚無分鏡圖，不可核准</span>}
-                  <label>灰模核准 <input type="checkbox" checked={shot.greymodelApproved} disabled={!shot.greymodelImageId} onChange={(e) => setWs(touchShot(ws, { ...shot, greymodelApproved: e.target.checked }))} /></label>
-                  {!shot.greymodelImageId && <span>尚無灰模圖，不可核准</span>}
+                  {(() => { const c = checkStoryboardApproval(ws.images, shot); return (<>
+                  <label>分鏡圖核准 <input type="checkbox" checked={shot.storyboardApproved} disabled={!shot.storyboardApproved && !c.ok} onChange={(e) => { const r = setStoryboardApproved(ws, shot.id, e.target.checked); setWs(r.ws); if (!r.check.ok) setRunMsg(`分鏡核准被擋：${r.check.message}`); }} /></label>
+                  {!c.ok && <span>{c.message}</span>}
+                  </>); })()}
+                  {(() => { const c = checkGreymodelApproval(ws.images, shot); return (<>
+                  <label>灰模核准 <input type="checkbox" checked={shot.greymodelApproved} disabled={!shot.greymodelApproved && !c.ok} onChange={(e) => { const r = setGreymodelApproved(ws, shot.id, e.target.checked); setWs(r.ws); if (!r.check.ok) setRunMsg(`灰模核准被擋：${r.check.message}`); }} /></label>
+                  {!c.ok && <span>{c.message}</span>}
+                  </>); })()}
                   <div className="panel">
                     <h4>驗證</h4>
                     {issues.length === 0 ? <p>無問題</p> : issues.map((i, idx) => <p key={idx} className={i.level}>{i.level === "error" ? "錯誤" : "警告"}：{i.message}</p>)}
@@ -135,14 +151,26 @@ export function App() {
           {view === "stage" && shot && (
             <div>
               <label>灰模模式 <input type="checkbox" checked={greyMode} onChange={(e) => setGreyMode(e.target.checked)} /></label>
-              <Stage3D shot={shot} assets={assets} greyMode={greyMode} onExportGrey={(url) => {
+              <Stage3D shot={shot} assets={assets} greyMode={greyMode} onExportGrey={async (url) => {
                 const a = document.createElement("a");
                 a.href = url;
                 a.download = `greymodel-shot-${shot.order}.png`;
                 a.click();
-                setWs(touchShot(ws, { ...shot, greymodelImageId: `grey-${shot.id}`, greymodelApproved: false }));
+                // 灰模圖存入 IndexedDB 並建立真實 ShotImage 紀錄，不再用佔位 id
+                try {
+                  const blob = await (await fetch(url)).blob();
+                  const store = getDefaultImageStore();
+                  const put = await store.putImage(blob);
+                  const r = addImage(ws, { shotId: shot.id, kind: "greymodel", blobKey: put.blobKey, contentHash: put.contentHash, geometryHash: shot.greymodelGeometryHash, now: now() });
+                  if (r.replaced) await store.deleteImage(r.replaced.blobKey);
+                  setWs(r.ws);
+                  setStageMsg("灰模圖已存入本地圖片庫並建立紀錄（未核准），回分鏡表看板核准。");
+                } catch (err) {
+                  setStageMsg(`灰模圖存入失敗：${err instanceof Error ? err.message : String(err)}`);
+                }
               }} />
               <p>灰模匯出後一律未核准，回分鏡表看板核准（greymodelApproved 只由看板寫入）。</p>
+              {stageMsg && <p role="status">{stageMsg}</p>}
             </div>
           )}
           {view === "director" && (

@@ -122,6 +122,7 @@ export interface Shot {
   storyboardApproved: boolean;
   greymodelImageId?: ID;
   greymodelGeometryHash?: string;
+  greymodelStatus?: GreymodelStatus; // 灰模圖是否仍對應目前幾何；核准前必須為 current
   greymodelApproved: boolean;
   tailframeImageId?: ID;    // 本鏡產出的尾幀，供下一鏡銜接
   tailframeSnapshotId?: ID; // 這張尾幀出自哪個 snapshot
@@ -130,11 +131,16 @@ export interface Shot {
 
 export type ShotImageKind = "still" | "storyboard" | "greymodel" | "tailframe" | "result";
 
+// 灰模圖與目前走位幾何的對應狀態：匯出當下為 current；語意變更（recipeHash 變動）後轉 stale
+export type GreymodelStatus = "current" | "stale";
+
 export interface ShotImage {
   id: ID;
   shotId: ID;
   kind: ShotImageKind;
-  blobKey: string;          // 本地 blob 儲存鍵
+  blobKey: string;          // 本地 blob 儲存鍵（IndexedDB imageStore）
+  contentHash?: string;     // blob 內容雜湊，核准與換圖判定用
+  geometryHash?: string;    // greymodel 專用：匯出當下的走位幾何雜湊
   sourceResultId?: ID;      // tailframe 的來源 result
   createdAt: string;
 }

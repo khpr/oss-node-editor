@@ -21,6 +21,15 @@
 - `npm run build`：通過，產出 dist/（僅有 chunk 大小提示警告，不影響運行）
 - `vite preview` 實啟：首頁 HTML 與 JS asset 均回 HTTP 200，頁面可開
 
+## 圖片儲存層（2026-12-28 補記）
+
+伊森拍板 IndexedDB 存真圖後，WP-A 已實作圖片儲存層：Workspace 新增 `images: ShotImage[]` 集合、
+`src/storage/imageStore.ts`（IndexedDB blob 後端＋object URL 快取）、核准改驗真實紀錄
+（`src/core/imageApproval.ts`，假 id 以原因碼擋下）、seed 改建真實紀錄。
+設計與換入基準見 `docs/image-storage.md`，WP-B／C／D 原件換入時沿用此層。
+驗證：`npm test` 28/28（新增圖片核准 7 項＋儲存層 5 項）、typecheck 與 build 通過；
+IndexedDB 後端在 node 環境以 mock 後端驗邏輯、真實瀏覽器讀寫未實機驗。
+
 ## GitHub 上傳狀態
 
 已上傳（2026-12-25 晚）：https://github.com/khpr/oss-node-editor
